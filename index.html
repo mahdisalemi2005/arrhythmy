@@ -1,0 +1,76 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نبض‌سنج: برآورد خطر آریتمی</title>
+<meta name="claude:search" content="ابزار تعاملی برآورد درصدی خطر آریتمی قلبی از روی درخت تصمیم. کاربر مقادیر نوار قلب و عوامل خطر را وارد می‌کند و قلب، نوار ECG و عوامل مؤثر را می‌بیند.">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff7f6;--card:#fff;--ink:#182447;--mut:#66708c;--line:#f1cfcd;--grid:#e8868622;--red:#d6213f;--ok:#0f8a70;--mid:#c47a08;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1730;--card:#17213f;--ink:#eef1fb;--mut:#a2abc8;--line:#33406a;--grid:#ff8a9a18;--red:#ff5a73;--ok:#43cfae;--mid:#f0ad45}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1730;--card:#17213f;--ink:#eef1fb;--mut:#a2abc8;--line:#33406a;--grid:#ff8a9a18;--red:#ff5a73;--ok:#43cfae;--mid:#f0ad45}
+*{box-sizing:border-box;margin:0}
+body{font-family:Vazirmatn,Tahoma,sans-serif;color:var(--ink);background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/20px 20px;line-height:1.8}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/20px 20px}
+main{max-width:1060px;margin:auto;padding:20px 14px}
+h1{font-size:1.9rem;font-weight:900}h2{font-size:1.05rem;margin-bottom:8px}
+p,small{color:var(--mut)}
+canvas{width:100%;height:90px;display:block;margin:10px 0;direction:ltr}
+.wrap{display:grid;gap:16px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}
+.res{position:sticky;top:12px;text-align:center}
+@media(max-width:760px){.wrap{grid-template-columns:1fr}.res{position:static;order:-1}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.f{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+label{font-weight:600;font-size:.88rem;display:block}
+input{width:100%;font:inherit;direction:ltr;text-align:center;padding:6px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+label small{display:block;font-weight:400;font-size:.74rem}
+.bad input{border-color:var(--red);border-width:2.5px}.bad small{color:var(--red)}
+button{font:inherit;cursor:pointer;border:1.5px solid var(--red);background:var(--card);color:var(--red);border-radius:99px;padding:3px 14px;margin:8px 0 8px 6px}
+#heart{width:190px;max-width:70%;transform-origin:center;animation:b 1s infinite}
+@keyframes b{0%,30%,100%{transform:scale(1)}12%{transform:scale(1.07)}22%{transform:scale(1.01)}}
+@media(prefers-reduced-motion:reduce){#heart{animation:none}}
+#fill{transition:y .5s,height .5s}
+#pct{font-size:3.4rem;font-weight:900;line-height:1.3}
+.bar{display:flex;justify-content:space-between;font-size:.82rem;gap:8px}
+.tr{height:6px;border-radius:4px;background:var(--line);margin-bottom:8px}.tr i{display:block;height:100%;border-radius:4px}
+</style></head><body><main>
+<h1>نبض‌سنج</h1><p>برآورد درصدی خطر آریتمی از روی نوار قلب و عوامل خطر</p>
+<canvas id="ecg" aria-label="نمایش نمادین نوار قلب"></canvas>
+<div class="wrap"><div>
+<div>نمونه‌ها: <button id="mine">✎ داده‌های من</button><button data-s="0">پیش‌فرض (مرزی)</button><button data-s="1">کم‌خطر</button><button data-s="2">پرخطر</button></div>
+<div id="forms"></div></div>
+<aside class="res box" aria-live="polite">
+<svg id="heart" viewBox="0 0 100 92" aria-hidden="true"><defs><clipPath id="c"><path id="h" d="M50 90C20 68 3 50 3 29C3 14 14 3 28 3c10 0 18 6 22 14C54 9 62 3 72 3c14 0 25 11 25 26c0 21-17 39-47 61z"/></clipPath></defs><rect width="100" height="92" clip-path="url(#c)" fill="var(--line)" opacity=".5"/><rect id="fill" width="100" clip-path="url(#c)"/><use href="#h" fill="none" stroke="var(--red)" stroke-width="2"/><path d="M8 40h25l5-9 8 26 8-34 7 23 4-6h27" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round"/></svg>
+<div id="pct"></div><h2 id="level"></h2><p id="note"></p>
+<div style="text-align:right;margin-top:14px"><h2>عوامل مؤثر</h2><small>تغییر درصد نسبت به نمونه‌ی کم‌خطر</small><div id="why"></div></div>
+</aside></div>
+<p><small>این ابزار آموزشی و پژوهشی است و تشخیص پزشکی نیست. درصد، احتمال بالینی کالیبره‌شده نیست: نشان می‌دهد ورودی‌ها چقدر به سمت کلاس «آریتمی» درخت تصمیم متمایل‌اند. درد قفسه‌ی سینه، غش یا تنگی نفس همراه با تپش قلب نیاز به اورژانس (۱۱۵) دارد.</small></p>
+</main><script>
+const M={"F":["lf_hf_ratio","qt_interval","t_wave_inversion","smoking_years","qrs_duration","blood_pressure_sys","p_wave_amplitude","heart_rate","creatinine","bmi","patient_age","blood_pressure_dia","pr_interval","sdnn"],"T":[0,2.207,[1,443.917,[2,0.349,[1,420.26,[0,1.932,[3,0.731,[4,141.36,0,1],1],1],[3,0.621,1,[5,0.407,0,1]]],[1,410.838,[0,1.973,[6,0.118,[2,0.542,1,[3,0.928,0,1]],[2,0.486,[7,138.118,0,1],0]],[6,0.145,[8,0.224,0,1],0]],[6,0.134,[1,430.029,[2,0.574,0,[6,0.125,[7,108.068,0,[0,2.037,1,0]],1]],[0,2.072,1,0]],[0,1.788,[6,0.148,[1,429.758,[1,418.966,0,[5,0.65,[9,0.099,1,0],1]],[10,0.144,0,1]],[1,435.076,0,[2,0.644,[1,438.339,[2,0.522,1,0],1],0]]],[2,0.613,[1,429.615,0,[6,0.139,0,[11,0.602,[1,442.109,[2,0.402,1,0],1],1]]],[6,0.174,[0,1.911,0,[0,2.016,1,[5,0.115,1,[12,169.487,0,1]]]],0]]]]]],[2,0.686,1,[6,0.15,1,[1,452.121,0,[13,73.379,1,0]]]]],[2,0.446,1,[6,0.2,1,[1,417.925,1,[1,452.842,0,1]]]]]};
+/* key: label, unit, min, max, softness, default, low, high, group */
+const D={heart_rate:["ضربان قلب","bpm",30,220,5,112,72,145,0],qt_interval:["فاصله QT","ms",300,550,6,432,390,470,0],qrs_duration:["پهنای QRS","ms",60,200,5,104,90,150,0],pr_interval:["فاصله PR","ms",80,320,8,168,150,200,0],p_wave_amplitude:["دامنه موج P","mV",.05,.3,.006,.131,.15,.12,0],t_wave_inversion:["وارونگی موج T","شاخص",0,1,.04,.42,.1,.75,0],lf_hf_ratio:["نسبت LF/HF","",.5,4,.08,1.95,1.5,2.6,1],sdnn:["SDNN","ms",10,200,6,70,110,45,1],patient_age:["سن","",0,1,.05,.5,.3,.8,2],bmi:["شاخص توده بدنی","",0,1,.05,.4,.3,.7,2],smoking_years:["سابقه مصرف دخانیات","",0,1,.06,.5,0,.9,2],blood_pressure_sys:["فشار سیستولیک","",0,1,.05,.45,.3,.8,2],blood_pressure_dia:["فشار دیاستولیک","",0,1,.05,.45,.3,.8,2],creatinine:["کراتینین","",0,1,.05,.3,.1,.7,2]};
+/* normalized inputs: unit, assumed min, assumed max */
+const U={patient_age:["سال",20,90],bmi:["kg/m²",15,45],smoking_years:["سال",0,40],blood_pressure_sys:["mmHg",90,200],blood_pressure_dia:["mmHg",60,120],creatinine:["mg/dL",.4,3]};
+const show=(k,n)=>U[k]?+(U[k][1]+n*(U[k][2]-U[k][1])).toFixed(1):n;
+const $=s=>document.querySelector(s),fa=n=>n.toLocaleString("fa-IR"),I={};
+["نوار قلب","تغییرپذیری ضربان","مشخصات و عوامل خطر"].forEach((g,n)=>{let h="";for(const k in D){const d=D[k];if(d[8]==n)h+=`<label>${d[0]}<input id="${k}" inputmode="decimal" value="${show(k,d[5])}" placeholder="مقدار شما"><small>محدوده: ${fa(U[k]?U[k][1]:d[2])} تا ${fa(U[k]?U[k][2]:d[3])} ${U[k]?U[k][0]:d[1]}</small></label>`}$("#forms").innerHTML+=`<section class="box"><h2>${g}</h2><div class="f">${h}</div></section>`});
+for(const k in D)I[k]=document.getElementById(k);
+function prob(v,n,soft){if(typeof n=="number")return n;const[f,t,L,R]=n,k=M.F[f];const w=v[k]==null?.5:soft?1/(1+Math.exp((v[k]-t)/D[k][4])):+(v[k]<=t);return w*prob(v,L,soft)+(1-w)*prob(v,R,soft)}
+let P=0,HR=112;
+function run(){const v={};let ok=true,miss=0;for(const k in D){const s=I[k].value.replace(/[۰-۹]/g,c=>"۰۱۲۳۴۵۶۷۸۹".indexOf(c)).replace(/[٫,\/]/g,".").trim(),x=Number(s),u=U[k],good=s===""||x>=(u?u[1]:D[k][2])&&x<=(u?u[2]:D[k][3]);I[k].parentNode.classList.toggle("bad",!good);I[k].setAttribute("aria-invalid",!good);v[k]=s===""?null:u?(x-u[1])/(u[2]-u[1]):x;if(s==="")miss++;ok=ok&&good}
+const few=Object.keys(D).length-miss<4;if(!ok||few){$("#pct").textContent="—";$("#level").textContent=ok?"اطلاعات خود را وارد کنید":"ورودی خارج از محدوده";$("#note").textContent=ok?"دست‌کم ۴ مقدار لازم است. کادرهای بدون نتیجه‌ی آزمایش را خالی بگذارید.":"کادرهای قرمز را طبق محدوده‌ی زیرشان اصلاح کنید.";$("#why").innerHTML="";$("#fill").setAttribute("height",0);return}
+P=prob(v,M.T,1);HR=v.heart_rate??75;const p=Math.round(P*100),[c,t]=p<35?["var(--ok)","خطر پایین"]:p<65?["var(--mid)","خطر متوسط / مرزی"]:["var(--red)","خطر بالا"];
+$("#pct").textContent=fa(p)+"٪";$("#pct").style.color=$("#level").style.color=c;$("#level").textContent=t;
+$("#note").textContent=miss?"برآورد تقریبی: "+fa(miss)+" مقدار وارد نشده است و دقت کمتر است.":"احتمال برآوردی آریتمی. پاسخ قطعی درخت اصلی: "+(prob(v,M.T,0)?"آریتمی":"بدون آریتمی");
+const f=$("#fill");f.setAttribute("y",92-92*P);f.setAttribute("height",92*P);f.setAttribute("fill",c);
+$("#heart").style.animationDuration=60/HR+"s";
+const e=Object.keys(D).filter(k=>v[k]!=null).map(k=>[k,Math.round((P-prob({...v,[k]:D[k][6]},M.T,1))*100)]).filter(a=>a[1]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,5);
+$("#why").innerHTML=e.map(([k,d])=>`<div class="bar"><span>${D[k][0]}</span><b>${fa(Math.abs(d))} واحد ${d>0?"افزایش":"کاهش"}</b></div><div class="tr"><i style="width:${Math.min(100,Math.abs(d)*2)}%;background:var(--${d>0?"red":"ok"})"></i></div>`).join("")||"<p>عامل برجسته‌ای دیده نمی‌شود.</p>";draw(0)}
+const cv=$("#ecg"),x=cv.getContext("2d"),still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const g=(u,m,w,a)=>a*Math.exp(-(((u-m)/w)**2));
+function draw(T){const W=cv.width=cv.clientWidth,H=cv.height=90;x.strokeStyle=getComputedStyle(cv).getPropertyValue("--red");x.lineWidth=2;x.beginPath();const len=9000/HR;
+for(let i=0;i<W;i++){let s=(i+T*.08)/len;s+=P*.18*Math.sin(s*2.3);const u=s-Math.floor(s);const y=g(u,.18,.035,.14)-g(u,.36,.012,.15)+g(u,.4,.015,1)-g(u,.44,.012,.28)+g(u,.68,.06,.25);x.lineTo(i,65-y*55)}x.stroke()}
+function loop(T){draw(T);requestAnimationFrame(loop)}
+addEventListener("input",run);
+document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{for(const k in D)I[k].value=show(k,D[k][5+ +b.dataset.s]);run()});
+$("#mine").onclick=()=>{for(const k in D)I[k].value="";run();I.heart_rate.focus()};
+run();if(!still)requestAnimationFrame(loop);
+</script></body></html>
